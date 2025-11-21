@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FOR JIGYASA JI</title>
+<style>
+  :root { --bg:#fff6fb; --card:#ffffff; --accent:#ff4d7a; --muted:#6b7280; --glass:#fff; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(180deg,#fff6fb,#fff);color:#111;display:flex;align-items:center;justify-content:center;padding:18px;min-height:100vh}
+  .app{width:100%;max-width:420px}
+  .card{background:var(--card);padding:16px;border-radius:14px;box-shadow:0 8px 30px rgba(12,18,34,0.06);margin-bottom:12px}
+  h1{margin:0;font-size:20px;text-align:center}
+  .muted{color:var(--muted);font-size:13px}
+  .row{display:flex;gap:10px}
+  .center{text-align:center}
+  .big{font-size:20px;font-weight:700}
+  label{display:block;font-size:13px;margin-top:8px;color:var(--muted)}
+  input[type=number]{width:100%;padding:10px;border-radius:10px;border:1px solid #eee}
+  button{width:100%;padding:12px;border-radius:10px;border:0;background:var(--accent);color:white;font-weight:700;cursor:pointer;margin-top:8px}
+  .btn-muted{background:#eef2f6;color:#333;border:0}
+  .small{font-size:13px;color:var(--muted)}
+  .affirm{font-size:16px;font-weight:600;margin:8px 0;padding:10px;border-radius:10px;background:linear-gradient(90deg,rgba(255,77,122,0.06),rgba(255,77,122,0.02))}
+  .playlist{display:flex;gap:8px;align-items:center}
+  .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  footer{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+  @media (max-width:420px){body{padding:12px}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="card center">
+      <h1>AAPKE LIYE JAAN</h1>
+      <div class="muted">because you matter more than anyone jaan</div>
+    </div>
+
+    <div class="card">
+      <div class="top-row">
+        <div>
+          <div class="small">Last period</div>
+          <div id="lastPeriod" class="big">--</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small">Next expected</div>
+          <div id="nextPeriod" class="big">--</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="small">Ovulation window</div>
+        <div id="ovulation" class="small muted">--</div>
+      </div>
+
+      <div style="margin-top:12px">
+        <button id="markBtn">Period Started Today</button>
+        <button id="clearBtn" class="btn-muted">Clear All Data</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="small">Settings</div>
+      <label>Cycle length (days)</label>
+      <input id="cycleLength" type="number" min="20" max="40" value="28">
+      <label>Period length (days)</label>
+      <input id="periodLength" type="number" min="1" max="14" value="5">
+      <button id="saveSettings">Save Settings</button>
+    </div>
+
+    <div class="card">
+      <div class="small">AAPKE LIYE SPECIAL MESSAGE</div>
+      <div id="affirmBox" class="affirm">—</div>
+      <div class="small">baar baar app kholna for random affirmations</div>
+    </div>
+
+    <div class="card">
+      <div class="playlist">
+        <div style="flex:1">
+          <div class="small">Music</div>
+          <div class="muted">Open the playlist you both made</div>
+        </div>
+        <div style="width:160px">
+          <button id="playlistBtn">AAPKE LIYE</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="muted">I LOVE YOU MORE JAAN❤️</footer>
+  </div>
+
+<script>
+/* ---------- User data (affrirmations + playlist) ---------- */
+const AFFIRMATIONS = [
+"MY BCHA I AM SOOOO PROUD OF YOU ❤️",
+"MERA PYAARA PYAARA KUCHU PUCHU BCHA",
+"I LOVE YOU SOOOOOOO MUCH JAAN",
+"I AM ALWAYS THERE FOR YOU",
+"MERI ARDHANGINI JI FRFRFR",
+"AUR BYOULI JI BYOULE SE BAAT KRLO",
+"I LOVEEEE I LOVEEEEEE I LOVEEE I LOVEEE I LOVEEEEE",
+"MERE GHAR KI LAXMI JI",
+"MERA JAHAN",
+"YOURE THE ONE FOR ME JAAN",
+"MRS JIGYASA SHIVEN BHATNAGAR JI",
+"AAPKA HUKUM SIR AANKHO PER MADAM JI",
+"I LOVE MY PYAARA PYAARA BCHU",
+"HUM TOH SOULMATES FR HAI",
+"I PROBABLY HAVE TEA TOH JLDI TEXT BACK KRO",
+"I LOVE YOU MOREEEEEEE",
+"MAI AAPSE ZYADA PREM KARTA HU JAAAN",
+"MI TUMGU PYAAR KRNU",
+"UNNIS SE DAS TK FOR LIFE JAAN 1910❤️♾️🌏🧿🥹"
+];
+
+const PLAYLIST_URL = "https://music.youtube.com/playlist?list=PLnbBrxoIQSmlZqZfX9zm9Pd4QAcZtGUCW&si=Nn7YNG5l3_rIB0PA";
+
+/* ---------- Storage keys ---------- */
+const KEY_LAST = "pt_lastPeriod_v2";
+const KEY_CYCLE = "pt_cycle_v2";
+const KEY_PERIODLEN = "pt_periodLen_v2";
+const KEY_AFF_DATE = "pt_aff_date_v2";
+const KEY_AFF_INDEX = "pt_aff_index_v2";
+
+/* ---------- UI refs ---------- */
+const lastEl = document.getElementById("lastPeriod");
+const nextEl = document.getElementById("nextPeriod");
+const ovEl = document.getElementById("ovulation");
+const markBtn = document.getElementById("markBtn");
+const clearBtn = document.getElementById("clearBtn");
+const cycleInput = document.getElementById("cycleLength");
+const periodInput = document.getElementById("periodLength");
+const saveSettingsBtn = document.getElementById("saveSettings");
+const affirmBox = document.getElementById("affirmBox");
+const playlistBtn = document.getElementById("playlistBtn");
+
+/* ---------- Helpers ---------- */
+function isoDate(d){ return d.toISOString().split("T")[0]; }
+function daysBetween(a,b){ return Math.round((b - a)/(1000*60*60*24)); }
+
+/* ---------- Settings ---------- */
+function loadSettings(){
+  const c = Number(localStorage.getItem(KEY_CYCLE) || 28);
+  const p = Number(localStorage.getItem(KEY_PERIODLEN) || 5);
+  cycleInput.value = c;
+  periodInput.value = p;
+}
+function saveSettings(){
+  localStorage.setItem(KEY_CYCLE, Number(cycleInput.value) || 28);
+  localStorage.setItem(KEY_PERIODLEN, Number(periodInput.value) || 5);
+  updateDisplay();
+  alert("Settings saved");
+}
+
+/* ---------- Period data ---------- */
+function markPeriodToday(){
+  const today = new Date();
+  localStorage.setItem(KEY_LAST, isoDate(today));
+  updateDisplay();
+  alert("Marked period start for today");
+}
+
+function clearAll(){
+  if(!confirm("Clear all saved data? This cannot be undone.")) return;
+  localStorage.removeItem(KEY_LAST);
+  localStorage.removeItem(KEY_CYCLE);
+  localStorage.removeItem(KEY_PERIODLEN);
+  // keep affirmation (optional) — remove if you want
+  localStorage.removeItem(KEY_AFF_DATE);
+  localStorage.removeItem(KEY_AFF_INDEX);
+  loadSettings();
+  updateDisplay();
+  alert("All data cleared");
+}
+
+/* ---------- Prediction & display ---------- */
+function updateDisplay(){
+  const last = localStorage.getItem(KEY_LAST);
+  const cycle = Number(localStorage.getItem(KEY_CYCLE) || cycleInput.value || 28);
+  const periodLen = Number(localStorage.getItem(KEY_PERIODLEN) || periodInput.value || 5);
+
+  cycleInput.value = cycle;
+  periodInput.value = periodLen;
+
+  if(!last){
+    lastEl.textContent = "--";
+    nextEl.textContent = "--";
+    ovEl.textContent = "--";
+    return;
+  }
+
+  lastEl.textContent = last;
+  const lastDate = new Date(last + "T00:00:00");
+  const nextDate = new Date(lastDate);
+  nextDate.setDate(nextDate.getDate() + cycle);
+  nextEl.textContent = isoDate(nextDate);
+
+  // Ovulation window approx: ovulation ~14 days before next period;
+  // fertile window ~12-16 days before next period (5-day window)
+  const ovStart = new Date(nextDate);
+  ovStart.setDate(nextDate.getDate() - 16);
+  const ovEnd = new Date(nextDate);
+  ovEnd.setDate(nextDate.getDate() - 12);
+  ovEl.textContent = isoDate(ovStart) + " → " + isoDate(ovEnd);
+}
+
+/* ---------- Affirmation logic ---------- */
+function pickDailyAffirmation(){
+  const idx = Math.floor(Math.random() * AFFIRMATIONS.length);
+  affirmBox.textContent = AFFIRMATIONS[idx];
+}
+
+/* ---------- Playlist ---------- */
+function openPlaylist(){
+  // Try to open the playlist URL (mobile may prompt to open in app)
+  window.open(PLAYLIST_URL, "_blank");
+}
+
+/* ---------- Wiring ---------- */
+markBtn.addEventListener("click", markPeriodToday);
+clearBtn.addEventListener("click", clearAll);
+saveSettingsBtn.addEventListener("click", saveSettings);
+playlistBtn.addEventListener("click", openPlaylist);
+
+/* ---------- Init ---------- */
+loadSettings();
+updateDisplay();
+pickDailyAffirmation();
+
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+  }
+</script>
+</body>
+</html>
+
